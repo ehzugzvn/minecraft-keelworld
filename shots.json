@@ -1,0 +1,6 @@
+[
+  { "name": "1-cover.jpg", "query": "?shot=tilt" },
+  { "name": "2-title.jpg", "query": "?shot=start" },
+  { "name": "3-build.jpg", "query": "?shot=build" },
+  { "name": "4-win.jpg", "query": "?shot=win" }
+]

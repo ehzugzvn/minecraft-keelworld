@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KEELWORLD</title>
+<style>
+  :root{
+    --ink:#0a1418; --paper:#f2e7d0; --gold:#ffcf6b; --north:#ff8a5c;
+    --south:#7ad7e8; --safe:#8ee6a8; --danger:#ff6b5e; --panel:rgba(8,18,24,.62);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;user-select:none}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .hud{position:fixed;inset:0;pointer-events:none;padding:18px 22px;
+    display:flex;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity .35s}
+  .hud.on{opacity:1}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .panel{background:var(--panel);border:1px solid rgba(242,231,208,.22);border-radius:10px;
+    padding:10px 14px;backdrop-filter:blur(4px);box-shadow:0 6px 22px rgba(0,0,0,.28)}
+  .brand{font-size:13px;letter-spacing:.34em;color:var(--gold);text-transform:uppercase}
+  .big{font-size:26px;font-weight:700;letter-spacing:.04em;line-height:1.1}
+  .muted{font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.62}
+  .goal{min-width:196px}
+  .bar{height:7px;border-radius:4px;background:rgba(242,231,208,.16);overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#7ad7e8,#ffcf6b);width:0%;
+    transition:width .18s}
+  .meterBox{width:236px}
+  .tiltTrack{position:relative;height:14px;margin:9px 0 5px;border-radius:7px;
+    background:linear-gradient(90deg,#ff8a5c,#7ad7e8 48%,#7ad7e8 52%,#ff8a5c);
+    border:1px solid rgba(0,0,0,.35)}
+  .tiltTrack:before,.tiltTrack:after{content:"";position:absolute;top:-4px;bottom:-4px;width:2px;
+    background:rgba(10,20,24,.65)}
+  .tiltTrack:before{left:4%}
+  .tiltTrack:after{right:4%}
+  .needle{position:absolute;top:-7px;width:3px;height:28px;border-radius:2px;background:#fff;
+    box-shadow:0 0 10px #fff;left:50%;transform:translateX(-50%);transition:left .12s linear}
+  .meterFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px}
+  .cap{color:var(--danger);font-weight:700}
+  .minimap{position:relative;width:44px;height:44px;border-radius:50%;
+    border:1px solid rgba(242,231,208,.35);background:rgba(10,20,24,.5);flex:none}
+  .minimap .dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 8px var(--gold);left:50%;top:50%}
+  .minimap .cross,.minimap .cross2{position:absolute;background:rgba(242,231,208,.2)}
+  .minimap .cross{left:50%;top:6px;bottom:6px;width:1px}
+  .minimap .cross2{top:50%;left:6px;right:6px;height:1px}
+  .tower{display:flex;align-items:baseline;gap:8px}
+  .tower b{font-size:30px;color:var(--gold);font-weight:700}
+  .slot{font-size:11px;letter-spacing:.12em;padding:3px 7px;border-radius:5px;
+    border:1px solid rgba(242,231,208,.2);opacity:.5}
+  .slot.sel{opacity:1;border-color:var(--gold);color:var(--gold)}
+  .bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+  .keys{font-size:11px;letter-spacing:.1em;line-height:1.7;opacity:.78}
+  kbd{font-family:inherit;font-size:10px;padding:1px 5px;border-radius:4px;
+    border:1px solid rgba(242,231,208,.3);background:rgba(242,231,208,.08)}
+  .crosshair{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;
+    pointer-events:none;opacity:0;transition:opacity .3s}
+  .crosshair.on{opacity:.9}
+  .crosshair:before,.crosshair:after{content:"";position:absolute;background:rgba(242,231,208,.85)}
+  .crosshair:before{left:6px;top:0;width:2px;height:14px}
+  .crosshair:after{top:6px;left:0;height:2px;width:14px}
+  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);padding:8px 16px;
+    border-radius:20px;background:rgba(8,18,24,.8);border:1px solid rgba(255,207,107,.5);
+    color:var(--gold);font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:0;
+    transition:opacity .25s;pointer-events:none}
+  .toast.on{opacity:1}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;text-align:center;padding:40px;background:
+    radial-gradient(120% 100% at 50% 0%,rgba(10,20,24,.2),rgba(10,20,24,.8));
+    opacity:0;pointer-events:none;transition:opacity .5s}
+  .overlay.on{opacity:1;pointer-events:auto}
+  .overlay h1{margin:0;font-size:min(13vw,104px);letter-spacing:.16em;font-weight:700;
+    color:var(--gold);text-shadow:0 8px 40px rgba(0,0,0,.6);line-height:1}
+  .overlay h2{margin:0 0 10px;font-size:min(8vw,58px);letter-spacing:.14em;color:var(--gold)}
+  .overlay .sub{letter-spacing:.42em;font-size:12px;text-transform:uppercase;opacity:.75;margin:14px 0 0}
+  .overlay p{max-width:620px;line-height:1.6;opacity:.86;margin:10px 0}
+  .overlay .rule{width:120px;height:1px;background:rgba(255,207,107,.6);margin:22px 0}
+  .btn{pointer-events:auto;cursor:pointer;margin-top:18px;padding:13px 30px;border-radius:8px;
+    border:1px solid var(--gold);background:rgba(255,207,107,.12);color:var(--gold);
+    font:inherit;font-size:14px;letter-spacing:.24em;text-transform:uppercase}
+  .btn:hover{background:rgba(255,207,107,.24)}
+  .hint{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.55;margin-top:14px}
+  .statgrid{display:flex;gap:26px;justify-content:center;margin-top:8px}
+  .statgrid div{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+  .statgrid b{display:block;font-size:22px;color:var(--gold);letter-spacing:.04em;margin-top:4px}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="KEELWORLD: build a tower on a floating island that tilts toward the weight you place"></canvas>
+
+<div class="hud" id="hud">
+  <div class="row">
+    <div class="panel goal">
+      <div class="brand">Keelworld</div>
+      <div class="tower"><b id="towerH">0</b><span class="muted">/ 20 tower</span></div>
+      <div class="bar"><i id="towerBar"></i></div>
+      <div class="muted" style="margin-top:8px">charms <span id="charms">0</span> / 5</div>
+    </div>
+    <div class="panel meterBox">
+      <div class="muted">Keel balance</div>
+      <div class="tiltTrack"><div class="needle" id="needle"></div></div>
+      <div class="meterFoot">
+        <div class="minimap"><div class="cross"></div><div class="cross2"></div><div class="dot" id="comDot"></div></div>
+        <div><span id="tiltTxt">0.0&deg;</span> <span class="cap">cap 34&deg;</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="keys">
+      <kbd>WASD</kbd> walk &nbsp; <kbd>SPACE</kbd> hop &nbsp; <kbd>LMB</kbd> break &nbsp; <kbd>RMB</kbd> place<br>
+      <span class="slot sel" id="slot1">1 &middot; plank</span>
+      <span class="slot" id="slot2">2 &middot; ballast <span id="ballastN">0</span></span>
+    </div>
+    <div class="panel" style="padding:8px 12px;font-size:11px;letter-spacing:.12em">
+      keep the dot near the middle
+    </div>
+  </div>
+</div>
+
+<div class="crosshair" id="crosshair"></div>
+<div class="toast" id="toast"></div>
+
+<div class="overlay on" id="title">
+  <div class="sub">a floating raft, a heavy tower</div>
+  <h1>KEELWORLD</h1>
+  <div class="rule"></div>
+  <p>Build a <b>20-block tower</b> at the center of the raft. Every block you place is
+     weight: the island tilts toward it, and your gravity tilts with it.</p>
+  <p id="titleHint">Past <b>34&deg;</b> the keel gives up and the world rolls over.</p>
+  <button class="btn" id="startBtn">Set sail</button>
+  <div class="hint" id="titleHint2">click to start &nbsp;&middot;&nbsp; mouse look &nbsp;&middot;&nbsp; R restarts</div>
+</div>
+
+<div class="overlay" id="win">
+  <div class="sub">the keel holds</div>
+  <h2>TOWER COMPLETE</h2>
+  <p>Twenty blocks up, and the raft is still the right way round.</p>
+  <div class="statgrid">
+    <div>tower<b id="winTower">20</b></div>
+    <div>tilt<b id="winTilt">0&deg;</b></div>
+    <div>charms<b id="winCharms">0</b></div>
+  </div>
+  <button class="btn" id="winBtn">Sail again</button>
+  <div class="hint">press R</div>
+</div>
+
+<div class="overlay" id="lose">
+  <div class="sub">the keel gave up</div>
+  <h2 id="loseTitle">CAPSIZED</h2>
+  <p id="loseText">The weight went too far to one side and the island rolled over.</p>
+  <div class="statgrid">
+    <div>tower<b id="loseTower">0</b></div>
+    <div>tilt<b id="loseTilt">0&deg;</b></div>
+    <div>charms<b id="loseCharms">0</b></div>
+  </div>
+  <button class="btn" id="loseBtn">Sail again</button>
+  <div class="hint">press R</div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
